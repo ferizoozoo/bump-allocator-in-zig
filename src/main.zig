@@ -1,27 +1,15 @@
 const std = @import("std");
-const bump_allocator_in_zig = @import("bump_allocator_in_zig");
+const BA = @import("bump_allocator.zig");
+const BumpAllocator = BA.BumpAllocator;
 
 pub fn main() !void {
-    // Prints to stderr, ignoring potential errors.
-    std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
-    try bump_allocator_in_zig.bufferedPrint();
-}
+    // create a concrete bump allocator instance and call its alloc method
+    var bump = BumpAllocator.init();
 
-test "simple test" {
-    const gpa = std.testing.allocator;
-    var list: std.ArrayList(i32) = .empty;
-    defer list.deinit(gpa); // Try commenting this out and see if zig detects the memory leak!
-    try list.append(gpa, 42);
-    try std.testing.expectEqual(@as(i32, 42), list.pop());
-}
-
-test "fuzz example" {
-    const Context = struct {
-        fn testOne(context: @This(), input: []const u8) anyerror!void {
-            _ = context;
-            // Try passing `--fuzz` to `zig build test` and see if it manages to fail this test case!
-            try std.testing.expect(!std.mem.eql(u8, "canyoufindme", input));
-        }
-    };
-    try std.testing.fuzz(Context{}, Context.testOne, .{});
+    const maybe = bump.alloc(1024, 1, 0);
+    if (maybe) |slice| {
+        std.debug.print("allocated {d} bytes\n", .{slice.len});
+    } else {
+        std.debug.print("alloc returned null\n", .{});
+    }
 }
